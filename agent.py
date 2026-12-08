@@ -20,6 +20,14 @@ SYSTEM = (
     "For greetings, answer briefly without searching."
 )
 
+# Used by the fallback, where no tools are offered, so it must not mention search_docs.
+CONTEXT_SYSTEM = (
+    "You answer questions using only the provided context. "
+    "Never use outside knowledge for facts, names, numbers or dates. "
+    "Cite every fact as [file:chunk], copying the labels from the context. "
+    f'If the context does not clearly contain the answer, reply exactly: "{DONT_KNOW}"'
+)
+
 SMALL_TALK = re.compile(
     r"^\W*(hi|hello|hey|thanks|thank you|ty|good (morning|afternoon|evening|night)|"
     r"bye|goodbye|ok|okay|cool|nice)\W*$",
@@ -94,7 +102,7 @@ def _plain_rag(question: str) -> tuple[str, set[str]]:
     resp = ollama.chat(
         model=CHAT_MODEL,
         messages=[
-            {"role": "system", "content": SYSTEM + f' If the context does not answer it, reply exactly: "{DONT_KNOW}"'},
+            {"role": "system", "content": CONTEXT_SYSTEM},
             {"role": "user", "content": f"Context:\n{_format(hits)}\n\nQuestion: {question}"},
         ],
         options={"num_ctx": NUM_CTX, "temperature": 0.1},
