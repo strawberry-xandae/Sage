@@ -1,4 +1,4 @@
-CREATE DATABASE sage_db;
+-- Run this INSIDE sage_db (create the database first; see README step 4).
 
 CREATE TABLE IF NOT EXISTS users (
     user_id       BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
