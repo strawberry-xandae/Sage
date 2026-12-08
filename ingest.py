@@ -42,7 +42,11 @@ def chunk(text: str) -> list[str]:
 
 
 def index_chunks(source: str, chunks: list[str]):
-    # Remove this source's old chunks first, so a shortened file leaves no stale pieces.
+    # Embed everything first: if Ollama fails halfway, the old chunks are still intact.
+    vectors: list[list[float]] = []
+    for start in range(0, len(chunks), BATCH):
+        vectors += embed(chunks[start : start + BATCH])
+    # Then replace this source's old chunks, so a shortened file leaves no stale pieces.
     collection.delete(where={"source": source})
     if not chunks:
         print(f"  {source}: no text found (scanned PDF? run OCR first)")
@@ -52,16 +56,18 @@ def index_chunks(source: str, chunks: list[str]):
         collection.upsert(
             ids=[f"{source}:{start + i}" for i in range(len(batch))],
             documents=batch,
-            embeddings=embed(batch),
+            embeddings=vectors[start : start + BATCH],
             metadatas=[{"source": source, "chunk": start + i} for i in range(len(batch))],
         )
     print(f"  {source}: {len(chunks)} chunks")
 
 
-def remove_deleted_files(current_sources: set[str]):
-    """Drop chunks whose file is no longer in docs/."""
+def remove_deleted_files(current_sources: set[str], failed_files: set[str]):
+    """Drop chunks whose file is no longer in docs/ (but keep files that only failed to read)."""
     stored = {m["source"] for m in collection.get(include=["metadatas"])["metadatas"]}
     for source in stored - current_sources:
+        if source.split("#")[0] in failed_files:      # e.g. book.xlsx#Sheet1 of a failed book.xlsx
+            continue
         collection.delete(where={"source": source})
         print(f"  {source}: removed (file no longer in docs/)")
 
@@ -70,21 +76,25 @@ def main():
     DOCS_DIR.mkdir(exist_ok=True)
     print(f"Reading {DOCS_DIR}")
     seen: set[str] = set()
+    failed: set[str] = set()
     for path in sorted(DOCS_DIR.rglob("*")):
         if not path.is_file() or path.name.startswith("~$"):   # skip folders and Office lock files
             continue
         ext = path.suffix.lower()
+        # Relative path, so week1/notes.pdf and week2/notes.pdf don't overwrite each other.
+        name = path.relative_to(DOCS_DIR).as_posix()
         try:
             if ext in TABULAR:
-                for label, chunks in read_tabular(path):
+                for label, chunks in read_tabular(path, name):
                     seen.add(label)
                     index_chunks(label, chunks)
             elif ext in TEXT:
-                seen.add(path.name)
-                index_chunks(path.name, chunk(read_file(path)))
+                seen.add(name)
+                index_chunks(name, chunk(read_file(path)))
         except Exception as err:                      # one bad file shouldn't stop the rest
-            print(f"  {path.name}: skipped ({err})")
-    remove_deleted_files(seen)
+            failed.add(name)
+            print(f"  {name}: skipped ({err})")
+    remove_deleted_files(seen, failed)
     print(f"Index holds {collection.count()} chunks")
 
 
