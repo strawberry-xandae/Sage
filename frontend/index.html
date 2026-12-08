@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="liquid-bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <!-- LOGIN / SIGN UP -->
+  <section id="auth">
+    <form class="auth-card" id="authForm" novalidate>
+      <div class="brand">Sage</div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="sub" id="authSub">Log in to ask questions about your documents.</p>
+
+      <div class="tabs" id="authTabs" data-active="login" role="tablist">
+        <div class="thumb" aria-hidden="true"></div>
+        <button type="button" class="on" data-mode="login">Log in</button>
+        <button type="button" data-mode="signup">Sign up</button>
+      </div>
+
+      <div id="nameRow" class="hidden">
+        <label for="name">Full name</label>
+        <input class="field" id="name" autocomplete="name">
+      </div>
+
+      <label for="email">Email</label>
+      <input class="field" id="email" type="email" autocomplete="email" required>
+
+      <label for="pw">Password</label>
+      <input class="field" id="pw" type="password" autocomplete="current-password" required>
+
+      <div id="pw2Row" class="hidden">
+        <label for="pw2">Confirm password</label>
+        <input class="field" id="pw2" type="password" autocomplete="new-password">
+      </div>
+
+      <button type="submit" class="primary" id="authBtn">Log in</button>
+      <div class="err" id="authErr" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- CHAT APP -->
+  <section id="app" class="hidden">
+    <div class="scrim" id="scrim"></div>
+
+    <aside id="side">
+      <div class="side-top">
+        <div class="brand">Sage</div>
+        <button type="button" class="new" id="newChat">+ New chat</button>
+      </div>
+      <h2>Recent</h2>
+      <ul class="recent" id="recent"></ul>
+      <div class="me">
+        <span id="meName"></span>
+        <button type="button" id="logout"><small>Log out</small></button>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="head-left">
+          <button type="button" class="menu" id="menu" aria-label="Open menu">☰</button>
+          <span class="brand">Sage ▾</span>
+        </div>
+        <label class="temp"><input type="checkbox" id="temp"> Temporary chat</label>
+      </header>
+
+      <div id="thread">
+        <div class="wrap" id="wrap">
+          <div id="emptyHero">
+            <h1 class="empty-title">How can I help you today?</h1>
+            <div id="heroSlot"></div>
+            <div class="cards" id="cards"></div>
+          </div>
+          <div id="msgs"></div>
+        </div>
+      </div>
+
+      <div class="composer-dock" id="bottomDock">
+        <div class="composer-area" id="composerBox">
+          <div class="box" id="box">
+            <textarea id="input" rows="1" placeholder="Ask about your documents…" aria-label="Message Sage"></textarea>
+            <div class="tools">
+              <button type="button" class="pill" title="Attach">Attach</button>
+              <button type="button" class="pill" title="Voice">Voice</button>
+              <button type="button" class="send" id="send">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="note">Sage answers only from your documents. Check important information.</p>
+    </main>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
