@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # tabular.py - turns CSV and Excel rows into text chunks (imported by ingest.py)
 from pathlib import Path
 
@@ -20,12 +22,21 @@ def df_to_chunks(df: pd.DataFrame, label: str) -> list[str]:
     ]
 
 
-def read_tabular(path: Path) -> list[tuple[str, list[str]]]:
+def read_csv_any(path: Path) -> pd.DataFrame:
+    """CSVs saved by Excel on Windows are often cp1252, not UTF-8."""
+    try:
+        return pd.read_csv(path, dtype=str, encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return pd.read_csv(path, dtype=str, encoding="cp1252", encoding_errors="replace")
+
+
+def read_tabular(path: Path, label: str | None = None) -> list[tuple[str, list[str]]]:
     """Return (source label, chunks) for a CSV file, or for each sheet of an Excel file."""
+    label = label or path.name
     if path.suffix.lower() == ".csv":
-        return [(path.name, df_to_chunks(pd.read_csv(path, dtype=str), path.name))]
+        return [(label, df_to_chunks(read_csv_any(path), label))]
     sheets = pd.read_excel(path, sheet_name=None, dtype=str)
     return [
-        (f"{path.name}#{name}", df_to_chunks(df, f"{path.name}#{name}"))
+        (f"{label}#{name}", df_to_chunks(df, f"{label}#{name}"))
         for name, df in sheets.items()
     ]
