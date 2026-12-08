@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # api.py - Sage backend
-# Wraps run_agent (agent.py) behind a web API, with login / sign up, saved chats
+# Wraps answer_strictly (agent.py) behind a web API, with login / sign up, saved chats
 # for the "Recent" sidebar, and Temporary chats that are never stored.
 # All database work lives in db.py (PostgreSQL); this file only handles requests.
 #
@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import db
-from agent import SYSTEM, run_agent
+from agent import DONT_KNOW, SYSTEM, answer_strictly
 from common import BASE_DIR, CHAT_MODEL, collection
 
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -30,8 +30,7 @@ SAGE_SYSTEM = (
     "You are Sage, a careful document assistant. "
     + SYSTEM
     + " Never use outside knowledge for facts, names, numbers or dates. "
-    "If the retrieved passages do not clearly answer the question, reply exactly: "
-    "\"I don't know. I couldn't find that in your documents.\""
+    f"If the retrieved passages do not clearly answer the question, reply exactly: \"{DONT_KNOW}\""
 )
 
 NO_DOCS_ANSWER = (
@@ -196,8 +195,7 @@ def chat(body: ChatIn, user: dict = Depends(current_user)):
             raise HTTPException(404, "Chat not found.")
         title, past = chat_row["title"], db.get_messages(cid)
     else:
-        cid = uuid.uuid4()
-        db.create_chat(cid, user_id, title)
+        cid = uuid.uuid4()          # the row is created in step 3, only once we have an answer
         past = []
 
     # 2. Ask the agent (or refuse when nothing is indexed yet).
@@ -210,7 +208,7 @@ def chat(body: ChatIn, user: dict = Depends(current_user)):
             + [{"role": "user", "content": text}]
         )
         try:
-            answer = run_agent(history)
+            answer = answer_strictly(history)
         except Exception as err:  # Ollama not running, model missing, etc.
             raise HTTPException(503, f"Sage can't reach her model right now: {err}")
 
@@ -218,6 +216,8 @@ def chat(body: ChatIn, user: dict = Depends(current_user)):
     if body.temporary:
         past += [{"role": "user", "content": text}, {"role": "assistant", "content": answer}]
     else:
+        if not body.chat_id:
+            db.create_chat(cid, user_id, title)
         db.add_exchange(cid, text, answer)
         chat_id = str(cid)
 
