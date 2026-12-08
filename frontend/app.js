@@ -34,6 +34,7 @@ let authToken = null;
 let currentUser = null;
 let chats = [];
 let currentChat = { id: null, title: "New chat", msgs: [], temp: false };
+let sending = false; // true while Sage is answering; blocks a second send (bug 3)
 
 const SUGGESTIONS = [
   ["Write", "Draft a polite summary of my uploaded documents"],
@@ -178,7 +179,10 @@ function renderRecentList() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = chat.title;
-    btn.classList.toggle("on", Boolean(currentChat.id) && String(chat.id) === String(currentChat.id));
+    btn.classList.toggle(
+      "on",
+      !currentChat.temp && Boolean(currentChat.id) && String(chat.id) === String(currentChat.id)
+    );
     btn.addEventListener("click", async () => {
       await openSavedChat(chat.id, chat.title);
       setDrawerOpen(false);
@@ -209,6 +213,14 @@ function createMessageBubble({ role, text }) {
   return wrapper;
 }
 
+function showThinking() {
+  const thinking = document.createElement("p");
+  thinking.className = "thinking";
+  thinking.textContent = "Sage is checking your documents…";
+  $("msgs").appendChild(thinking);
+  $("thread").scrollTop = $("thread").scrollHeight;
+}
+
 function renderThread() {
   const container = $("msgs");
   container.innerHTML = "";
@@ -222,10 +234,12 @@ function renderThread() {
   (isEmpty ? $("heroSlot") : $("bottomDock")).appendChild($("composerBox"));
 
   currentChat.msgs.forEach((msg) => container.appendChild(createMessageBubble(msg)));
+  if (currentChat.pending) showThinking(); // this chat is still waiting for Sage
   renderRecentList();
   $("thread").scrollTop = $("thread").scrollHeight;
 }
 
+// The checkbox decides the mode of a NEW chat only (bug 4).
 function startNewChat() {
   currentChat = { id: null, title: "New chat", msgs: [], temp: $("temp").checked };
   renderThread();
@@ -260,7 +274,7 @@ async function openSavedChat(chatId, fallbackTitle = "Chat") {
       msgs: mappedMsgs,
       temp: false,
     };
-    $("temp").checked = false;
+    $("temp").checked = false; // saved chats are never temporary
     renderThread();
   } catch (err) {
     console.error("Failed to load chat:", err);
@@ -270,23 +284,19 @@ async function openSavedChat(chatId, fallbackTitle = "Chat") {
 /* ---------- Messaging ---------- */
 async function sendMessage(presetText) {
   const text = (presetText ?? $("input").value).trim();
-  if (!text) return;
+  if (!text || sending) return; // bug 3: Enter, Send and suggestion cards all stop here
+  sending = true;
+  $("send").disabled = true;
 
   $("input").value = "";
   autosizeInput();
 
-  const isTemp = $("temp").checked;
-  currentChat.temp = isTemp;
-
-  currentChat.msgs.push({ role: "user", text });
+  // Bug 2: keep a reference to the chat this message belongs to,
+  // so the reply goes there even if the user opens another chat meanwhile.
+  const chat = currentChat;
+  chat.msgs.push({ role: "user", text });
+  chat.pending = true;
   renderThread();
-
-  const thinking = document.createElement("p");
-  thinking.className = "thinking";
-  thinking.textContent = "Sage is checking your documents…";
-  $("msgs").appendChild(thinking);
-  $("thread").scrollTop = $("thread").scrollHeight;
-  $("send").disabled = true;
 
   let reply;
   try {
@@ -294,14 +304,14 @@ async function sendMessage(presetText) {
       method: "POST",
       body: JSON.stringify({
         message: text,
-        chat_id: currentChat.id,
-        temporary: isTemp,
+        chat_id: chat.id, // bug 1: temporary chats now send their id too
+        temporary: chat.temp, // bug 4: the chat's own mode, not the checkbox's current state
       }),
     });
     reply = data.answer;
-    if (!isTemp && data.chat_id) {
-      currentChat.id = String(data.chat_id);
-      currentChat.title = data.title || currentChat.title;
+    if (data.chat_id) chat.id = String(data.chat_id); // bug 1: store the id for temp chats as well
+    if (!chat.temp) {
+      chat.title = data.title || chat.title;
       await loadRecentChats();
     }
   } catch (err) {
@@ -313,11 +323,13 @@ async function sendMessage(presetText) {
       reply = `I can't reach the Sage server at ${API_URL}. Start the Python backend, then send your question again.`;
     }
   } finally {
+    sending = false;
+    chat.pending = false;
     $("send").disabled = false;
   }
 
-  currentChat.msgs.push({ role: "bot", text: reply });
-  renderThread();
+  chat.msgs.push({ role: "bot", text: reply });
+  if (chat === currentChat) renderThread(); // bug 2: only redraw if the user is still looking at it
 }
 
 /* ---------- Boot ---------- */
@@ -341,6 +353,8 @@ async function init() {
     startNewChat();
     setDrawerOpen(false);
   });
+  // Bug 4: switching Temporary on or off always starts a fresh chat in that mode.
+  $("temp").addEventListener("change", startNewChat);
   $("menu").addEventListener("click", () => setDrawerOpen(!$("side").classList.contains("open")));
   $("scrim").addEventListener("click", () => setDrawerOpen(false));
   $("send").addEventListener("click", () => sendMessage());
