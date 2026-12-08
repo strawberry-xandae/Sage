@@ -1,5 +1,6 @@
 // Sage frontend wired to api.py (FastAPI + PostgreSQL)
-const API_URL = "http://localhost:8000";
+// Same origin when api.py serves the page (port 8000); otherwise call the API on 8000.
+const API_URL = location.port === "8000" ? "" : "http://localhost:8000";
 
 const $ = (id) => document.getElementById(id);
 
@@ -88,6 +89,7 @@ function switchAuthMode(nextMode) {
     ? "Sign up to start asking Sage about your documents."
     : "Log in to ask questions about your documents.";
   $("authBtn").textContent = isSignup ? "Sign up" : "Log in";
+  $("pw").autocomplete = isSignup ? "new-password" : "current-password";
   $("authErr").textContent = "";
 }
 
@@ -128,7 +130,7 @@ async function handleAuthSubmit(event) {
     store.set("sage_token", authToken);
     await startApp();
   } catch (err) {
-    showError(err.message || `Could not reach the Sage server at ${API_URL}.`);
+    showError(err.message || `Could not reach the Sage server at ${API_URL || location.origin}.`);
   } finally {
     btn.disabled = false;
   }
@@ -320,7 +322,7 @@ async function sendMessage(presetText) {
     } else if (err.message && err.message !== `HTTP ${err.status}`) {
       reply = err.message;
     } else {
-      reply = `I can't reach the Sage server at ${API_URL}. Start the Python backend, then send your question again.`;
+      reply = `I can't reach the Sage server at ${API_URL || location.origin}. Start the Python backend, then send your question again.`;
     }
   } finally {
     sending = false;
