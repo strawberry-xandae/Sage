@@ -6,11 +6,11 @@ Sage is a local Retrieval-Augmented Generation (RAG) document assistant built wi
 
 ## Overview & Architecture
 
-* **Frontend (`Frontend/`)**: Vanilla HTML, CSS, and JavaScript single-page interface supporting user authentication, saved conversation history ("Recent" sidebar), and Temporary chats.
-* **Backend API (`api.py`)**: FastAPI REST server handling PBKDF2-SHA256 user authentication, Bearer token sessions, chat persistence, and health checks.
-* **RAG Agent (`agent.py` & `common.py`)**: Tool-calling Ollama agent (`search_docs`) that retrieves relevant document chunks from ChromaDB using cosine similarity (`MAX_DISTANCE = 0.7`) and refuses to answer when no supporting context is found.
-* **Document Ingestion (`ingest.py` & `tabular.py`)**: Reads files from `docs/`, chunks prose (1,000 characters with 150-character overlap) and tabular sheets (10 rows per chunk), generates embeddings via Ollama, and stores them in `chroma_db/`.
-* **Database (`db.py` & `Database/sage_db.sql`)**: PostgreSQL database storing `users`, `auth_tokens`, `chats`, and `messages` using a least-privilege `sage_app` role.
+- **Frontend (`frontend/`)**: Vanilla HTML, CSS, and JavaScript single-page interface supporting user authentication, saved conversation history ("Recent" sidebar), and Temporary chats.
+- **Backend API (`api.py`)**: FastAPI REST server handling PBKDF2-SHA256 user authentication, Bearer token sessions, chat persistence, and health checks.
+- **RAG Agent (`agent.py` & `common.py`)**: Tool-calling Ollama agent (`search_docs`) that retrieves relevant document chunks from ChromaDB using cosine similarity (`MAX_DISTANCE = 0.7`) and refuses to answer when no supporting context is found.
+- **Document Ingestion (`ingest.py` & `tabular.py`)**: Reads files from `docs/`, chunks prose (1,000 characters with 150-character overlap) and tabular sheets (10 rows per chunk), generates embeddings via Ollama, and stores them in `chroma_db/`.
+- **Database (`db.py` & `Database/sage_db.sql`)**: PostgreSQL database storing `users`, `auth_tokens`, `chats`, and `messages` using a least-privilege `sage_app` role.
 
 ---
 
@@ -29,9 +29,10 @@ Make sure the following are installed on your machine before setting up the proj
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/strawberry-xandae/Sage.git
+git clone [https://github.com/strawberry-xandae/Sage.git](https://github.com/strawberry-xandae/Sage.git)
 cd Sage
 ```
+
 ### 2. Create a Virtual Environment & Install Dependencies
 Windows (PowerShell):
 ```
@@ -57,12 +58,17 @@ ollama pull llama3.1:8b
 (Optional: On lower-RAM laptops, pull llama3.2:3b instead and set SAGE_CHAT_MODEL=llama3.2:3b in .env.)
 
 ### 4. Set Up the PostgreSQL Database
-1. Open pgAdmin or psql as the postgres superuser and create the database:
-```
-CREATE DATABASE sage_db;
-```
+Database/sage_db.sql includes CREATE DATABASE sage_db;, the schema tables (users, auth_tokens, chats, messages), indexes, and the sage_app role.
 
-2. Open Database/sage_db.sql, change 'change_this_password' in the CREATE ROLE sage_app block to your chosen password, and execute the script inside sage_db to create the tables, indexes, and sage_app role.
+1. Open Database/sage_db.sql and update 'change_this_password' (or run ALTER ROLE sage_app WITH LOGIN PASSWORD 'your_password'; as postgres) to set your password.
+
+2. In pgAdmin 4 (or psql), connect to the postgres maintenance database as the postgres superuser and run the script:
+Note: If sage_db already exists on your machine, skip or comment out the CREATE DATABASE sage_db; line at the top of Database/sage_db.sql, connect directly to sage_db, and execute the rest of the script so PostgreSQL does not throw a database "sage_db" already exists error.
+
+Or run via psql on a fresh setup:
+```
+psql -U postgres -d postgres -f Database/sage_db.sql
+```
 
 ### 5. Configure Environment Variables
 1. Copy .env.example to .env:
@@ -76,10 +82,8 @@ DATABASE_URL=postgresql://sage_app:your_password_here@localhost:5432/sage_db
 SAGE_CHAT_MODEL=llama3.1:8b
 ```
 
-### 6. Add Documents & Build the Vector Index
-1. Place your .pdf, .docx, .txt, .md, .csv, or .xlsx files into the docs/ folder.
-
-2. Run the ingestion script to populate chroma_db/:
+### 6. Build the Vector Index from Included Documents
+1. Run the ingestion script to populate chroma_db/:
 ```
 python ingest.py
 ```
