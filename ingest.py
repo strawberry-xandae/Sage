@@ -43,7 +43,6 @@ def chunk(text: str) -> list[str]:
 
 
 def index_chunks(source: str, chunks: list[str]):
-<<<<<<< HEAD
     # Embed everything first: if Ollama fails halfway, the old chunks are still intact.
     vectors: list[list[float]] = []
     for start in range(0, len(chunks), BATCH):
@@ -53,8 +52,6 @@ def index_chunks(source: str, chunks: list[str]):
     if not chunks:
         print(f"  {source}: no text found (scanned PDF? run OCR first)")
         return
-=======
->>>>>>> 8006e3b (Update baseline config and ingest extensions)
     for start in range(0, len(chunks), BATCH):
         batch = chunks[start : start + BATCH]
         collection.upsert(
@@ -63,7 +60,6 @@ def index_chunks(source: str, chunks: list[str]):
             embeddings=vectors[start : start + BATCH],
             metadatas=[{"source": source, "chunk": start + i} for i in range(len(batch))],
         )
-<<<<<<< HEAD
     print(f"  {source}: {len(chunks)} chunks")
 
 
@@ -100,19 +96,6 @@ def main():
             failed.add(name)
             print(f"  {name}: skipped ({err})")
     remove_deleted_files(seen, failed)
-=======
-    print(f"{source}: {len(chunks)} chunks")
-
-
-def main():
-    for path in Path("docs").rglob("*"):
-        ext = path.suffix.lower()
-        if ext in TABULAR:
-            for label, chunks in read_tabular(path):
-                index_chunks(label, chunks)
-        elif ext in TEXT:
-            index_chunks(path.name, chunk(read_file(path)))
->>>>>>> 8006e3b (Update baseline config and ingest extensions)
     print(f"Index holds {collection.count()} chunks")
 
 

@@ -1,10 +1,6 @@
-<<<<<<< HEAD
 from __future__ import annotations
 
 # tabular.py - turns CSV and Excel rows into text chunks (imported by ingest.py)
-=======
-# tabular.py - turns CSV and Excel rows into text chunks (course guide baseline)
->>>>>>> 8006e3b (Update baseline config and ingest extensions)
 from pathlib import Path
 
 import pandas as pd
@@ -24,7 +20,6 @@ def df_to_chunks(df: pd.DataFrame, label: str) -> list[str]:
     ]
 
 
-<<<<<<< HEAD
 def read_csv_any(path: Path) -> pd.DataFrame:
     """CSVs saved by Excel on Windows are often cp1252, not UTF-8."""
     try:
@@ -36,10 +31,6 @@ def read_csv_any(path: Path) -> pd.DataFrame:
 def read_tabular(path: Path, label: str | None = None) -> list[tuple[str, list[str]]]:
     """Return (source label, chunks) for a CSV file, or for each sheet of an Excel file."""
     label = label or path.name
-=======
-def read_tabular(path: Path) -> list[tuple[str, list[str]]]:
-    """Return (source label, chunks) for a CSV file or for each Excel sheet."""
->>>>>>> 8006e3b (Update baseline config and ingest extensions)
     if path.suffix.lower() == ".csv":
         return [(label, df_to_chunks(read_csv_any(path), label))]
     sheets = pd.read_excel(path, sheet_name=None, dtype=str)
