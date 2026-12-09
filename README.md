@@ -53,7 +53,7 @@ Pull the embedding model and chat model in your terminal:
 ollama pull nomic-embed-text
 ollama pull llama3.1:8b
 ```
-(Optional: On lower-RAM laptops, pull llama3.2:3b instead and set SAGE_CHAT_MODEL=llama3.2:3b in .env.)
+(Optional: On lower-RAM laptops, pull llama3.2:3b instead and edit CHAT_MODEL in common.py. Not allowed in the exam.)
 
 ### 4. Set Up the PostgreSQL Database
 1. Open `Database/sage_db.sql` and replace `'change_this_password'` with your own password.
@@ -74,7 +74,6 @@ Copy-Item .env.example .env
 2. Update .env with your sage_app password and preferred Ollama chat model:
 ```
 DATABASE_URL=postgresql://sage_app:your_password_here@localhost:5432/sage_db
-SAGE_CHAT_MODEL=llama3.1:8b
 ```
 
 ### 6. Build the Vector Index from Included Documents
@@ -91,7 +90,38 @@ Start the backend; it also serves the frontend:
 uvicorn api:app --port 8000
 ```
 Then open http://localhost:8000, create an account (minimum 8-character password), and start asking questions about your indexed documents.
+<<<<<<< HEAD
 
 The chat model comes from `SAGE_CHAT_MODEL` in `.env`. If you change `common.py`'s embedding settings or the embedding model, delete `chroma_db/` and run `python ingest.py` again.
 
 Optional: to work on the frontend with a separate static server, run `py -m http.server 5173` inside `frontend/` and open http://localhost:5173 (the backend must still be running).
+=======
+
+If you change the embedding model, delete `chroma_db/` and run `python ingest.py` again.
+
+Optional: to work on the frontend with a separate static server, run `py -m http.server 5173` inside `frontend/` and open http://localhost:5173 (the backend must still be running).
+
+---
+
+## COMP 018 Final Exam mode (baseline)
+
+The RAG files (`common.py`, `agent.py`, `rag.py`, `ingest.py`, `tabular.py`) match the course guide exactly, with only the two changes the exam allows:
+
+1. `common.py`: `CHAT_MODEL = "llama3.1:8b"`
+2. `ingest.py`: `TEXT = {".pdf", ".md", ".txt", ".docx", ".sql"}`
+
+Baseline settings: 1,000-char chunks / 150 overlap, 10 rows per CSV/Excel chunk, top-k 4, cosine, `NUM_CTX = 8192`, temperature 0.2, `MAX_STEPS = 5`, system prompt unchanged. The login/chat web app (`api.py`, `db.py`, `frontend/`) only wraps `run_agent` and is not part of the graded agent.
+
+Before the exam:
+
+```
+ollama pull llama3.1:8b
+ollama pull nomic-embed-text
+python check_corpus.py        # prefixes + secret scan of docs/
+rmdir /s /q chroma_db         # delete the old index (PowerShell: Remove-Item -Recurse -Force chroma_db)
+python ingest.py              # every file must show more than 0 chunks
+python agent.py               # test in the terminal
+```
+
+docs/ prefixes: `REF_`, `A2_`, `A3_`, `A4_G05_` ..., `MT_`, `FB_`, `EX_`. Never put a real `.env`, passwords, hashes or keys in docs/.
+>>>>>>> 8006e3b (Update baseline config and ingest extensions)

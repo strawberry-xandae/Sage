@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import secrets
 import uuid
+from pathlib import Path
 
 import ollama
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -20,18 +21,29 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import db
+<<<<<<< HEAD
 from agent import DONT_KNOW, SYSTEM, answer_strictly
 from common import BASE_DIR, CHAT_MODEL, collection
+=======
+from agent import SYSTEM, run_agent
+from common import CHAT_MODEL, collection
+>>>>>>> 8006e3b (Update baseline config and ingest extensions)
 
+BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 HISTORY_MESSAGES = 20          # how many past messages the model sees
 
+<<<<<<< HEAD
 SAGE_SYSTEM = (
     "You are Sage, a careful document assistant. "
     + SYSTEM
     + " Never use outside knowledge for facts, names, numbers or dates. "
     f"If the retrieved passages do not clearly answer the question, reply exactly: \"{DONT_KNOW}\""
 )
+=======
+# Exam baseline: the system prompt is used exactly as in agent.py (no additions).
+SAGE_SYSTEM = SYSTEM
+>>>>>>> 8006e3b (Update baseline config and ingest extensions)
 
 NO_DOCS_ANSWER = (
     "I don't have any documents to read yet, so I can't answer that. "
