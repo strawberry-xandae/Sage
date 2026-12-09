@@ -94,8 +94,7 @@ Then open http://localhost:8000, create an account (minimum 8-character password
 
 The chat model comes from `SAGE_CHAT_MODEL` in `.env`. If you change `common.py`'s embedding settings or the embedding model, delete `chroma_db/` and run `python ingest.py` again.
 
-Optional: to work on the frontend with a separate static server, run `py -m http.server 5173` inside `frontend/` and open http://localhost:5173 (the backend must still be running).
-=======
+## Optional: to work on the frontend with a separate static server, run `py -m http.server 5173` inside `frontend/` and open http://localhost:5173 (the backend must still be running).
 
 If you change the embedding model, delete `chroma_db/` and run `python ingest.py` again.
 
