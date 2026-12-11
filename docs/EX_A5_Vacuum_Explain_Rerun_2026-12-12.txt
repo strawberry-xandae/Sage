@@ -3,7 +3,7 @@ EX_A5 - VACUUM and EXPLAIN
 RE-RUN, NOT THE ORIGINAL ACTIVITY LOG
 Run date     : 2026-12-12 (re-run today; original outputs were not available)
 Environment  : Linux sandbox (Ubuntu 24.04), PostgreSQL 16.16, connecting via local socket / localhost
-Source       : HabalGo-main.zip (database/*.sql as uploaded)
+Source       : HabalGo database/*.sql
 Redaction    : passwords/secrets replaced with <REDACTED>; passwords used here were random throwaway values
 ================================================================
 Part A uses the real seed data (10 drivers, 2 customers, no bookings).
