@@ -3,7 +3,7 @@ EX_A6 - Backup, integrity check and restore
 RE-RUN, NOT THE ORIGINAL ACTIVITY LOG
 Run date     : 2026-12-12 PHT (container clock was UTC: 2026-12-11 16:22 UTC = 2026-12-12 00:22 UTC+8; original outputs were not available)
 Environment  : Linux sandbox (Ubuntu 24.04), PostgreSQL 16.16, connecting via local socket / localhost
-Source       : HabalGo-main.zip (database/*.sql as uploaded)
+Source       : HabalGo database/*.sql
 Redaction    : passwords/secrets replaced with <REDACTED>; passwords used here were random throwaway values
 ================================================================
 INTEGRITY-CHECK TOOL DIFFERS FROM THE ORIGINAL: the activity used Windows 'certutil -hashfile'. Windows certutil is not available
