@@ -36,9 +36,6 @@ SMALL_TALK = re.compile(
 )
 
 
-<<<<<<< HEAD
-_seen: set[str] = set()  # chunk labels returned by searches during the current question
-=======
 # Citation clean-up: keep only [file:chunk] labels that a search really returned.
 BRACKET = re.compile(r"\[([^\[\]]*?:\s*(?:chunk\s*)?\d+[^\[\]]*)\]", re.I)
 ITEM = re.compile(r"([^\[\],;]+?)\s*:\s*(?:chunk\s*)?(\d+)", re.I)
@@ -68,7 +65,6 @@ def fix_citations(answer: str, labels: list[str]) -> str:
     if labels and not CITED.search(cleaned):
         cleaned += "\n\nSources: " + " ".join(f"[{l}]" for l in labels[:3])
     return cleaned
->>>>>>> 204910b (Update Sage repository files)
 
 
 def _search(query: str, k: int = 4) -> list[dict]:
@@ -92,14 +88,10 @@ def search_docs(query: str, k: int = 4) -> str:
         Matching passages, each labelled with its source file and chunk number.
     """
     hits = _search(query, k)
-<<<<<<< HEAD
-    _seen.update(f"{h['source']}:{h['chunk']}" for h in hits)
-=======
     for h in hits:
         label = f"{h['source']}:{h['chunk']}"
         if label not in _seen:
             _seen.append(label)
->>>>>>> 204910b (Update Sage repository files)
     return _format(hits)
 
 
@@ -108,12 +100,7 @@ TOOLS = {"search_docs": search_docs}
 
 def run_agent(messages: list[dict]) -> tuple[str, list[str]]:
     """Return (answer, sources), where sources are the 'file:chunk' labels searches really returned."""
-<<<<<<< HEAD
-    sources = _seen
-    sources.clear()
-=======
     _seen.clear()
->>>>>>> 204910b (Update Sage repository files)
     for _ in range(MAX_STEPS):
         resp = ollama.chat(
             model=CHAT_MODEL,
@@ -134,11 +121,7 @@ def run_agent(messages: list[dict]) -> tuple[str, list[str]]:
             except Exception as err:
                 result = f"Tool error: {err}"
             messages.append({"role": "tool", "tool_name": call.function.name, "content": result})
-<<<<<<< HEAD
-    return "Stopped: too many search steps without a final answer.", sources
-=======
     return "Stopped: too many search steps without a final answer.", list(_seen)
->>>>>>> 204910b (Update Sage repository files)
 
 
 def answer_strictly(messages: list[dict]) -> str:
@@ -157,10 +140,7 @@ def answer_strictly(messages: list[dict]) -> str:
     hits = _search(question, 4)
     if not hits:
         return DONT_KNOW
-<<<<<<< HEAD
-=======
     labels = [f"{h['source']}:{h['chunk']}" for h in hits]
->>>>>>> 204910b (Update Sage repository files)
     resp = ollama.chat(
         model=CHAT_MODEL,
         messages=[
@@ -169,11 +149,7 @@ def answer_strictly(messages: list[dict]) -> str:
         ],
         options={"num_ctx": NUM_CTX, "temperature": 0.2},
     )
-<<<<<<< HEAD
-    return (resp.message.content or "").strip() or DONT_KNOW
-=======
     return fix_citations((resp.message.content or "").strip(), labels) or DONT_KNOW
->>>>>>> 204910b (Update Sage repository files)
 
 
 if __name__ == "__main__":

@@ -90,7 +90,6 @@ Start the backend; it also serves the frontend:
 uvicorn api:app --port 8000
 ```
 Then open http://localhost:8000, create an account (minimum 8-character password), and start asking questions about your indexed documents.
-<<<<<<< HEAD
 
 The chat model comes from `SAGE_CHAT_MODEL` in `.env`. If you change `common.py`'s embedding settings or the embedding model, delete `chroma_db/` and run `python ingest.py` again.
 
@@ -123,4 +122,3 @@ python agent.py               # test in the terminal
 ```
 
 docs/ prefixes: `REF_`, `A2_`, `A3_`, `A4_G05_` ..., `MT_`, `FB_`, `EX_`. Never put a real `.env`, passwords, hashes or keys in docs/.
->>>>>>> 8006e3b (Update baseline config and ingest extensions)
