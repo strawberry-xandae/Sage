@@ -505,6 +505,18 @@ header {
   font-size: 0.88rem;
 }
 
+.msg.bot .cite {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 8px;
+  border: 1px solid rgba(126, 224, 181, 0.35);
+  border-radius: 999px;
+  background: var(--mint-glow);
+  color: var(--mint);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 .thinking {
   color: var(--muted);
   font-size: 0.9rem;

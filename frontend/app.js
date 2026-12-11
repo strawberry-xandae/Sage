@@ -194,6 +194,23 @@ function renderRecentList() {
   });
 }
 
+const CITE_RE = /(\[[^\[\]]+:\d+\])/;
+
+// Shows [file:chunk] as a small chip; everything else stays plain text.
+function appendWithCitations(parent, text) {
+  text.split(CITE_RE).forEach((piece) => {
+    if (CITE_RE.test(piece)) {
+      const chip = document.createElement("span");
+      chip.className = "cite";
+      chip.textContent = piece.slice(1, -1);
+      chip.title = "Source: file and chunk number";
+      parent.appendChild(chip);
+    } else if (piece) {
+      parent.appendChild(document.createTextNode(piece));
+    }
+  });
+}
+
 function createMessageBubble({ role, text }) {
   const wrapper = document.createElement("div");
   wrapper.className = `msg ${role}`;
@@ -208,7 +225,8 @@ function createMessageBubble({ role, text }) {
   body.className = "txt";
   text.split(/```(?:\w+)?\n?/).forEach((part, index) => {
     const el = document.createElement(index % 2 === 1 ? "pre" : "span");
-    el.textContent = part;
+    if (index % 2 === 1) el.textContent = part;
+    else appendWithCitations(el, part);
     body.appendChild(el);
   });
   wrapper.appendChild(body);
