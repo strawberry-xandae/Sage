@@ -1,0 +1,190 @@
+================================================================
+EX_A4 - Roles and privileges test
+RE-RUN, NOT THE ORIGINAL ACTIVITY LOG
+Run date     : 2026-12-12 (re-run today; original outputs were not available)
+Environment  : Linux sandbox (Ubuntu 24.04), PostgreSQL 16.16, connecting via local socket / localhost
+Source       : HabalGo-main.zip (database/*.sql as uploaded)
+Redaction    : passwords/secrets replaced with <REDACTED>; passwords used here were random throwaway values
+================================================================
+Note: password supplied via PGPASSWORD (not shown). Expected failures are marked; psql exits 1 on them.
+
+# 1. Role memberships and table privileges
+
+$ psql -U postgres -d grp00_habalgodb -c '\du+ app_*'
+                 List of roles
+    Role name     |  Attributes  | Description 
+------------------+--------------+-------------
+ app_readonly_grp | Cannot login | 
+ app_runtime_grp  | Cannot login | 
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c '\du+ habalgo*'
+                  List of roles
+       Role name       | Attributes | Description 
+-----------------------+------------+-------------
+ habalgo_app_user      |            | 
+ habalgo_readonly_user |            | 
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c "SELECT r.rolname AS member, g.rolname AS member_of FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member JOIN pg_roles g ON g.oid=m.roleid WHERE g.rolname LIKE 'app_%';"
+        member         |    member_of     
+-----------------------+------------------
+ habalgo_app_user      | app_runtime_grp
+ habalgo_readonly_user | app_readonly_grp
+(2 rows)
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c '\dp habalgo.*'
+                                                 Access privileges
+ Schema  |             Name              |   Type   |       Access privileges       | Column privileges | Policies 
+---------+-------------------------------+----------+-------------------------------+-------------------+----------
+ habalgo | booking                       | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | booking_booking_id_seq        | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | customer                      | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | customer_customer_id_seq      | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | driver                        | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | driver_driver_id_seq          | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | driver_vehicle                | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | location                      | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | location_location_id_seq      | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | payment                       | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | payment_payment_id_seq        | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | rating_feedback               | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | rating_feedback_rating_id_seq | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+ habalgo | vehicle                       | table    | postgres=arwdDxt/postgres    +|                   | 
+         |                               |          | app_runtime_grp=arwd/postgres+|                   | 
+         |                               |          | app_readonly_grp=r/postgres   |                   | 
+ habalgo | vehicle_vehicle_id_seq        | sequence | postgres=rwU/postgres        +|                   | 
+         |                               |          | app_runtime_grp=rU/postgres   |                   | 
+(15 rows)
+
+[exit status: 0]
+
+# 2. habalgo_app_user (app_runtime_grp): identity and SELECT
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'SELECT current_user, session_user;'
+   current_user   |   session_user   
+------------------+------------------
+ habalgo_app_user | habalgo_app_user
+(1 row)
+
+[exit status: 0]
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'SELECT driver_id, name FROM habalgo.driver ORDER BY driver_id LIMIT 3;'
+ driver_id |     name      
+-----------+---------------
+         1 | Juan Bautista
+         2 | Carlos Gomez
+         3 | Miguel Santos
+(3 rows)
+
+[exit status: 0]
+
+# 3. habalgo_app_user: INSERT / UPDATE / DELETE (inside a transaction, rolled back) - EXPECTED: succeed
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb  (BEGIN; INSERT; UPDATE; DELETE; ROLLBACK)
+BEGIN
+ customer_id |   name    
+-------------+-----------
+           3 | Role Test
+(1 row)
+
+INSERT 0 1
+UPDATE 1
+DELETE 1
+ROLLBACK
+[exit status: 0]
+
+# 4. habalgo_app_user: DDL - EXPECTED: permission denied
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'CREATE TABLE habalgo.should_fail (id int);'
+ERROR:  permission denied for schema habalgo
+LINE 1: CREATE TABLE habalgo.should_fail (id int);
+                     ^
+[exit status: 1]
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'DROP TABLE habalgo.customer;'
+ERROR:  must be owner of table customer
+[exit status: 1]
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'TRUNCATE habalgo.customer CASCADE;'
+ERROR:  permission denied for table customer
+[exit status: 1]
+
+# 5. habalgo_readonly_user (app_readonly_grp): SELECT - EXPECTED: succeeds
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c 'SELECT current_user;'
+     current_user      
+-----------------------
+ habalgo_readonly_user
+(1 row)
+
+[exit status: 0]
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c 'SELECT count(*) FROM habalgo.driver;'
+ count 
+-------
+    10
+(1 row)
+
+[exit status: 0]
+
+# 6. habalgo_readonly_user: writes and DDL - EXPECTED: permission denied
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c "INSERT INTO habalgo.customer (name, phone, email) VALUES ('X','09170000001','x@example.com');"
+ERROR:  permission denied for table customer
+[exit status: 1]
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c "UPDATE habalgo.driver SET name = 'X' WHERE driver_id = 1;"
+ERROR:  permission denied for table driver
+[exit status: 1]
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c 'DELETE FROM habalgo.driver WHERE driver_id = 1;'
+ERROR:  permission denied for table driver
+[exit status: 1]
+
+$ psql -h localhost -U habalgo_readonly_user -d grp00_habalgodb -c 'CREATE TABLE habalgo.should_fail (id int);'
+ERROR:  permission denied for schema habalgo
+LINE 1: CREATE TABLE habalgo.should_fail (id int);
+                     ^
+[exit status: 1]
+
+# 7. Wrong password - EXPECTED: authentication failure
+
+$ psql -h localhost -U habalgo_app_user -d grp00_habalgodb -c 'SELECT 1;'   (PGPASSWORD=<REDACTED wrong value>)
+psql: error: connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  password authentication failed for user "habalgo_app_user"
+connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  password authentication failed for user "habalgo_app_user"
+[exit status: 2]
+
+# 8. Confirm test data was not changed
+
+$ psql -U postgres -d grp00_habalgodb -c 'SELECT (SELECT count(*) FROM habalgo.customer) AS customers, (SELECT count(*) FROM habalgo.driver) AS drivers;'
+ customers | drivers 
+-----------+---------
+         2 |      10
+(1 row)
+
+[exit status: 0]

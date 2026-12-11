@@ -1,0 +1,111 @@
+================================================================
+EX_A3 - Database setup (README Steps 2-3)
+RE-RUN, NOT THE ORIGINAL ACTIVITY LOG
+Run date     : 2026-12-12 (re-run today; original outputs were not available)
+Environment  : Linux sandbox (Ubuntu 24.04), PostgreSQL 16.16, connecting via local socket / localhost
+Source       : HabalGo-main.zip (database/*.sql as uploaded)
+Redaction    : passwords/secrets replaced with <REDACTED>; passwords used here were random throwaway values
+================================================================
+
+$ psql -U postgres -c "CREATE DATABASE grp00_habalgodb;"
+CREATE DATABASE
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -f database/01_schema.sql
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+psql:database/01_schema.sql:129: NOTICE:  trigger "trg_payment_lock" for relation "habalgo.payment" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:database/01_schema.sql:149: NOTICE:  trigger "trg_booking_lock" for relation "habalgo.booking" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+psql:database/01_schema.sql:194: NOTICE:  trigger "trg_vehicle_requires_driver" for relation "habalgo.vehicle" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+psql:database/01_schema.sql:200: NOTICE:  trigger "trg_assignment_keeps_driver" for relation "habalgo.driver_vehicle" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -f database/02_seed.sql
+SET
+INSERT 0 10
+INSERT 0 2
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -v app_password=<REDACTED> -v readonly_password=<REDACTED> -f database/03_roles_and_privileges.sql
+DO
+ALTER ROLE
+ALTER ROLE
+GRANT ROLE
+GRANT ROLE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c '\dt habalgo.*'
+              List of relations
+ Schema  |      Name       | Type  |  Owner   
+---------+-----------------+-------+----------
+ habalgo | booking         | table | postgres
+ habalgo | customer        | table | postgres
+ habalgo | driver          | table | postgres
+ habalgo | driver_vehicle  | table | postgres
+ habalgo | location        | table | postgres
+ habalgo | payment         | table | postgres
+ habalgo | rating_feedback | table | postgres
+ habalgo | vehicle         | table | postgres
+(8 rows)
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c '\du habalgo*'
+           List of roles
+       Role name       | Attributes 
+-----------------------+------------
+ habalgo_app_user      | 
+ habalgo_readonly_user | 
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c 'SELECT count(*) FROM habalgo.driver;'
+ count 
+-------
+    10
+(1 row)
+
+[exit status: 0]
+
+$ psql -U postgres -d grp00_habalgodb -c 'SELECT count(*) FROM habalgo.customer;'
+ count 
+-------
+     2
+(1 row)
+
+[exit status: 0]
